@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>バーコード生成｜文字列をCode39バーコードにする</title>
+<style>
+body{font-family:sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6}
+input{width:100%;padding:.6rem;font-size:1.1rem;box-sizing:border-box}
+button{padding:.6rem 1.2rem;font-size:1rem;margin-top:.8rem;cursor:pointer}
+#msg{color:#b00020;min-height:1.4em}
+canvas{border:1px solid #ccc;margin-top:1rem;max-width:100%}
+</style>
+</head>
+<body>
+<h1>バーコード生成</h1>
+<p>文字列を入力するとCode39バーコードを生成します。半角英大文字・数字・記号（- . スペース $ / + %）が使えます。小文字は大文字に変換されます。入力は外部へ送信されません。</p>
+<input id="text" value="HELLO-123" aria-label="バーコードにする文字列">
+<div id="msg" role="alert"></div>
+<canvas id="cv" width="640" height="180"></canvas>
+<br>
+<button id="save" type="button">PNGで保存</button>
+<script>
+const P={"0":"nnnwwnwnn","1":"wnnwnnnnw","2":"nnwwnnnnw","3":"wnwwnnnnn","4":"nnnwwnnnw","5":"wnnwwnnnn","6":"nnwwwnnnn","7":"nnnwnnwnw","8":"wnnwnnwnn","9":"nnwwnnwnn","A":"wnnnnwnnw","B":"nnwnnwnnw","C":"wnwnnwnnn","D":"nnnnwwnnw","E":"wnnnwwnnn","F":"nnwnwwnnn","G":"nnnnnwwnw","H":"wnnnnwwnn","I":"nnwnnwwnn","J":"nnnnwwwwn","K":"wnnnnnnww","L":"nnwnnnnww","M":"wnwnnnnwn","N":"nnnnwnnww","O":"wnnnwnnwn","P":"nnwnwnnwn","Q":"nnnnnnwww","R":"wnnnnnwwn","S":"nnwnnnwwn","T":"nnnnwnwwn","U":"wwnnnnnnw","V":"nwwnnnnnw","W":"wwwnnnnnn","X":"nwnnwnnnw","Y":"wwnnwnnnn","Z":"nwwnwnnnn","-":"nwnnnnwnw",".":"wwnnnnwnn"," ":"nwwnnnwnn","*":"nwnnwnwnn","$":"nwnwnwnnn","/":"nwnwnnnwn","+":"nwnnnwnwn","%":"nnnwnwnwn"};
+const input=document.getElementById("text"),msg=document.getElementById("msg"),cv=document.getElementById("cv");
+function draw(){
+  const raw=input.value.toUpperCase();
+  const bad=[...raw].filter(c=>!(c in P)||c==="*");
+  if(!raw||bad.length){msg.textContent=raw?("対応外の文字: "+[...new Set(bad)].join(" ")):"文字列を入力してください";const x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);return;}
+  msg.textContent="";
+  const s="*"+raw+"*",narrow=3,wide=8,gap=3;
+  let w=20;for(const c of s){for(const e of P[c])w+=e==="w"?wide:narrow;w+=gap;}
+  cv.width=Math.max(320,w+20);
+  const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.fillStyle="#000";
+  let px=20;for(const c of s){const pat=P[c];for(let i=0;i<9;i++){const ew=pat[i]==="w"?wide:narrow;if(i%2===0)x.fillRect(px,20,ew,110);px+=ew;}px+=gap;}
+  x.font="20px monospace";x.textAlign="center";x.fillText(raw,cv.width/2,160);
+}
+input.addEventListener("input",draw);draw();
+document.getElementById("save").addEventListener("click",()=>{
+  const a=document.createElement("a");a.download="barcode.png";a.href=cv.toDataURL("image/png");a.click();
+});
+</script>
+</body>
+</html>
